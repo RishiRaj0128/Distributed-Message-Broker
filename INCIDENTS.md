@@ -1,6 +1,6 @@
 # Post-Mortem Incident Log: Distributed Message Broker Chaos & Resilience Engineering
 
-> **Context**: In mission-critical payment infrastructure (such as Juspay's payment orchestrator and switch), network partitions, broker crashes, and replication delays are inevitable. This document logs three deliberately induced catastrophic failure scenarios, their root causes in distributed systems theory, the architectural defenses implemented in this broker, and the automated test proofs validating zero data loss and split-brain immunity.
+> **Context**: This document records three **synthetic, in-process simulated failure scenarios** executed by the JUnit 5 test suite (not production outages or multi-process cluster incidents). Logs are in memory inside a single JVM, and crash, partition, and replica catch-up steps are simulated by the test harness.
 
 ---
 
@@ -13,7 +13,7 @@
 - **Observed Behavior Without Guard**:
   - The previous partition leader residing in Component B (`b-5`) continued accepting producer writes without awareness of the partition.
   - Concurrently, Component A elected a new leader (`b-1`), which also accepted writes.
-  - **Split-Brain Disaster**: Two leaders concurrently diverged partition logs at the same offset, permanently corrupting financial transaction ordering and rendering reconciliation mathematically impossible.
+  - **Split-Brain Risk**: Two leaders concurrently diverging partition logs at the same offset corrupts transaction ordering and breaks linearizability.
 
 ### Root Cause
 In asynchronous networks, an isolated leader cannot distinguish between follower node failure and network partition silence. Without strict majority quorum fencing, an isolated leader continues writing un-replicated records, violating linearizability.
@@ -46,10 +46,10 @@ Treating statically configured replica lists as election candidates without trac
 1. **Dynamic ISR Tracking via `IsrTracker`**:
    - Tracks replication offset lag $\Delta_{\text{offset}} = \text{LEO}_{\text{leader}} - \text{LEO}_{\text{follower}}$ and time delta $\Delta t$ since last fetch.
    - If $\Delta_{\text{offset}} > 5$ or $\Delta t > 2000\,\text{ms}$, the follower is immediately expelled from the ISR.
-2. **Prometheus Alerting on Under-Replicated Partitions**:
-   - Expulsion triggers `broker_under_replicated_partitions = 1`, alerting infrastructure operators via the Grafana dashboard before outages occur.
-3. **Automated Catch-up & Re-admission**:
-   - When `b-2` recovers and fetches up to within acceptable lag, `IsrTracker` re-admits it to the ISR automatically.
+2. **Under-Replicated Partition Metric (Unit-Tested Only)**:
+   - Expulsion causes `broker_under_replicated_partitions` to report `1` inside `BrokerMetrics` (verified in `ObservabilityMetricsTest`). `BrokerMetrics` is **not** wired into `BrokerNodeMain` or exposed over HTTP, so no live Prometheus scraping or Grafana alerting occurs on a running broker.
+3. **ISR Re-Admission (When Catch-Up Is Driven Externally)**:
+   - Once a caller updates the follower's offset via `recordReplicaFetch` and calls `evaluateIsr`, `IsrTracker` re-admits the replica to the ISR. The broker does **not** implement automatic background replica catch-up or resynchronization.
 4. **Automated Verification**:
    - Validated in [`ReplicationTest.java:testLaggingFollowerExpulsionFromIsr`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/replication/ReplicationTest.java) and [`ObservabilityMetricsTest.java:testUnderReplicatedPartitionsGauge`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/metrics/ObservabilityMetricsTest.java).
 
@@ -58,7 +58,7 @@ Treating statically configured replica lists as election candidates without trac
 ## Incident 3: Mid-Stream Leader Crash With Zero Acknowledged Data Loss
 
 ### The Failure Induced
-- **Scenario**: The leader broker process (`b-1`) was killed (`SIGKILL`) mid-write-stream while processing active payment transactions.
+- **Scenario**: A simulated leader node (`b-1`) was marked `NodeStatus.DEAD` via `ClusterController.simulateNodeFailure` (in-memory crash simulation, not an OS `SIGKILL`) mid-write-stream.
 - **Observed Behavior Without Fix**:
   - In-flight writes failed permanently with unhandled connection errors.
   - Consumers hung indefinitely waiting on the dead leader.
@@ -70,13 +70,14 @@ Client producers and consumers maintained hardcoded broker connections rather th
 ### The Engineering Defense
 1. **Highest-LEO Leader Election via `LeaderElector`**:
    - Evaluates remaining alive members strictly within the In-Sync Replica (ISR) set.
-   - The candidate with the highest replicated log end offset (LEO) is promoted, mathematically guaranteeing that no acknowledged message is missing from the new leader.
+   - The candidate with the highest replicated log end offset (LEO) is promoted, ensuring that under quorum writes an alive ISR candidate holds all acknowledged records in the simulated cluster.
 2. **Dynamic Metadata Discovery (`MetadataService`)**:
    - Clients query `getPartitionMetadata(topic, partitionId)` to discover the promoted leader and epoch upon encountering connection errors.
 3. **Real Wall-Clock Failure Detection (`ClusterController`)**:
    - Failure detection is decoupled from synchronous invocation: a background `ScheduledExecutorService` monitors node heartbeats at a fixed sweep resolution.
-   - Algorithmic election execution itself completes in $< 10\,\text{ms}$, while end-to-end failover availability is governed by the actual configured heartbeat timeout ($\approx 500-600\,\text{ms}$ in test harness).
-4. **Stress Verification Across 50+ Cycles**:
-   - Sustained continuous failover across 50 consecutive failure cycles with 0 acknowledged message loss and 0 duplicate writes.
+   - Synchronous election in `ChaosFailureTest` asserts `< 50 ms` (actual ms is not printed). End-to-end wall-clock detection in `TimedRealFailoverStressTest` uses a `500 ms` heartbeat timeout and `50 ms` sweep interval (assertion window `450 ms <= elapsed < 1500 ms`; see `docs/evidence/` for recorded runs).
+4. **Simulated Verification Across 50 Cycles**:
+   - Executed 50 deterministic leader/follower crash-and-recovery iterations in `TimedRealFailoverStressTest.java` with 0 lost acknowledged messages in the final leader's in-memory `CommitLog`.
+   - **Important limitation**: Node recovery, log catch-up copying, `recordReplicaFetch`, and `evaluateIsr` are performed by the **test code**, not by broker code.
 5. **Automated Verification**:
    - Validated in [`LeaderElectionTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/election/LeaderElectionTest.java) and [`TimedRealFailoverStressTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/election/TimedRealFailoverStressTest.java).

@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>Distributed Message Broker</name>
-    <description>Enterprise distributed Kafka-style message broker targeting 99.999% availability, multi-DC replication, ISR consensus, topology DSL reconciliation, and Prometheus observability.</description>
+    <description>In-memory Kafka-style message broker simulator in Java 21 with simulated quorum-ISR replication, epoch-based leader election, YAML topology DSL reconciliation, loopback TCP client-server protocol, and unit-tested Micrometer metrics.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

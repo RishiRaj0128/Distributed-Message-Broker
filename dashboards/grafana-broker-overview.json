@@ -13,7 +13,7 @@
       "collapsed": false,
       "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
       "id": 1,
-      "title": "Cluster Availability (SLA Target 99.999%)",
+      "title": "Illustrative Availability Formula (Template — Not Live SLA)",
       "type": "stat",
       "targets": [
         {
@@ -153,12 +153,12 @@
   "refresh": "5s",
   "schemaVersion": 38,
   "style": "dark",
-  "tags": ["message-broker", "juspay-infra", "prometheus", "99.999-availability"],
+  "tags": ["message-broker", "prometheus", "template"],
   "time": {
     "from": "now-15m",
     "to": "now"
   },
-  "title": "Distributed Message Broker - Resilient Multi-DC Infrastructure",
+  "title": "Distributed Message Broker - Overview Template (Requires HTTP /metrics Exporter)",
   "uid": "dist-broker-prod",
   "version": 1
 }
