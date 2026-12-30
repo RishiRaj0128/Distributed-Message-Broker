@@ -1,0 +1,187 @@
+=== EVIDENCE RECORD ===
+Test Name:      50-failure-cycles
+Command:        mvn test -Dtest=TimedRealFailoverStressTest#test50PlusSimulatedBrokerFailureCyclesZeroLoss
+UTC Start Time: 2026-12-30 13:29:03Z
+JDK Version:
+java version "25" 2025-09-16 LTS
+Java(TM) SE Runtime Environment (build 25+37-LTS-3491)
+Java HotSpot(TM) 64-Bit Server VM (build 25+37-LTS-3491, mixed mode, sharing)
+-----------------------------------------------------------------
+
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader in an unnamed module (file:/C:/Users/HP/tools/apache-maven-3.9.9/lib/jansi-2.4.1.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.google.common.util.concurrent.AbstractFuture$UnsafeAtomicHelper (file:/C:/Users/HP/tools/apache-maven-3.9.9/lib/guava-33.2.1-jre.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.common.util.concurrent.AbstractFuture$UnsafeAtomicHelper
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------< com.broker:distributed-message-broker >----------------
+[INFO] Building Distributed Message Broker 1.0.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ distributed-message-broker ---
+[INFO] skip non existing resourceDirectory D:\Distributed Message Broker\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ distributed-message-broker ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ distributed-message-broker ---
+[INFO] skip non existing resourceDirectory D:\Distributed Message Broker\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ distributed-message-broker ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ distributed-message-broker ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.broker.election.TimedRealFailoverStressTest
+18:59:08.478 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.481 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.482 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.483 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 1 (replicated offset=1)
+18:59:08.519 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.519 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.519 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.520 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.520 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 2 (replicated offset=3)
+18:59:08.521 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.521 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.521 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.522 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.522 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 3 (replicated offset=5)
+18:59:08.522 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.523 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.523 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.523 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.524 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 4 (replicated offset=7)
+18:59:08.524 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.525 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.525 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.525 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.525 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 5 (replicated offset=9)
+18:59:08.526 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.526 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.526 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.526 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.526 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 6 (replicated offset=11)
+18:59:08.527 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.527 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.527 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.527 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.528 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 7 (replicated offset=13)
+18:59:08.528 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.528 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.528 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.528 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.529 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 8 (replicated offset=15)
+18:59:08.529 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.530 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.530 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.530 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.530 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 9 (replicated offset=17)
+18:59:08.532 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.532 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.533 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.533 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.533 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 10 (replicated offset=19)
+18:59:08.533 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.533 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.534 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.534 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.534 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 11 (replicated offset=21)
+18:59:08.534 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.534 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.535 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.535 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.535 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 12 (replicated offset=23)
+18:59:08.535 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.535 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.536 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.536 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.536 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 13 (replicated offset=25)
+18:59:08.536 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.536 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.536 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.536 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.537 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 14 (replicated offset=27)
+18:59:08.538 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.540 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.540 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.540 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.540 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 15 (replicated offset=29)
+18:59:08.541 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.541 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.541 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.541 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.541 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 16 (replicated offset=31)
+18:59:08.542 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.542 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.542 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.542 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.542 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 17 (replicated offset=33)
+18:59:08.543 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.543 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.543 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.543 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.543 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 18 (replicated offset=35)
+18:59:08.543 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.543 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.544 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.544 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.544 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 19 (replicated offset=37)
+18:59:08.544 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.544 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.544 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.545 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.545 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 20 (replicated offset=39)
+18:59:08.546 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.546 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.546 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.546 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.546 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 21 (replicated offset=41)
+18:59:08.546 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.546 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.546 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.546 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.547 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 22 (replicated offset=43)
+18:59:08.547 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.547 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.547 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.547 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.547 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 23 (replicated offset=45)
+18:59:08.548 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.548 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.548 [main] WARN com.broker.election.ClusterController -- Leader node-2 for stress-payments-p0 is offline. Triggering election.
+18:59:08.548 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-2, Current ISR: [node-1, node-2, node-3]
+18:59:08.548 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-1' for stress-payments-p0 at epoch 24 (replicated offset=47)
+18:59:08.548 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-2
+18:59:08.548 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+18:59:08.549 [main] WARN com.broker.election.ClusterController -- Leader node-1 for stress-payments-p0 is offline. Triggering election.
+18:59:08.549 [main] INFO com.broker.election.LeaderElector -- Initiating leader election for stress-payments-p0. Current leader: node-1, Current ISR: [node-1, node-2, node-3]
+18:59:08.549 [main] INFO com.broker.election.LeaderElector -- SUCCESS: Elected new leader 'node-2' for stress-payments-p0 at epoch 25 (replicated offset=49)
+18:59:08.549 [main] INFO com.broker.election.ClusterController -- Simulated immediate crash for broker node: node-1
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.228 s -- in com.broker.election.TimedRealFailoverStressTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  2.483 s
+[INFO] Finished at: 2026-12-30T18:59:08+05:30
+[INFO] ------------------------------------------------------------------------
+
+-----------------------------------------------------------------
+UTC End Time:   2026-12-30 13:29:08Z
+Exit Code:      0
+=== END OF RECORD ===
