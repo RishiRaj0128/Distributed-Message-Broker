@@ -5,11 +5,11 @@
 [![Maven 3.9](https://img.shields.io/badge/Maven-3.9.9-C71A36.svg?style=for-the-badge&logo=apachemaven)](https://maven.apache.org/)
 [![JUnit 5](https://img.shields.io/badge/JUnit-5.10.2-25A162.svg?style=for-the-badge&logo=junit5)](https://junit.org/junit5/)
 [![TCP Sockets](https://img.shields.io/badge/Networking-TCP%20Socket%20Wire%20Protocol-blue.svg?style=for-the-badge)](src/main/java/com/broker/net/)
-[![Prometheus](https://img.shields.io/badge/Prometheus-Micrometer-E6522C.svg?style=for-the-badge&logo=prometheus)](https://prometheus.io/)
-[![Grafana](https://img.shields.io/badge/Grafana-Dashboard%20Ready-F46800.svg?style=for-the-badge&logo=grafana)](https://grafana.com/)
+[![Micrometer](https://img.shields.io/badge/Metrics-Micrometer%20(Unit%20Tested)-E6522C.svg?style=for-the-badge&logo=prometheus)](src/main/java/com/broker/metrics/BrokerMetrics.java)
+[![Grafana](https://img.shields.io/badge/Grafana-Dashboard%20Template-F46800.svg?style=for-the-badge&logo=grafana)](dashboards/grafana-broker-overview.json)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
-> **Infrastructure COE Focus**: Engineered specifically to target high-availability payment infrastructure (Juspay Infrastructure COE domain: Multi-DC Architecture, Declarative Topology Infrastructure DSL, Real TCP Socket Networking Protocol, Background Scheduled Heartbeat Consensus, 99.999% Availability Observability, and Split-Brain Chaos Verification).
+> **Honest Scope**: This repository is an **in-memory, single-JVM Kafka-style message broker simulator** with a real loopback TCP client-to-broker protocol. Commit logs live in heap (`ArrayList<Message>`), replication runs inside one JVM (`ConcurrentHashMap`), and crash, partition, and multi-zone tests are simulated. Separate `BrokerNodeMain` processes do **not** form a cluster over TCP, and `BrokerMetrics` is **not** exposed over HTTP by a running broker.
 
 ---
 
@@ -18,7 +18,7 @@
 2. [Architectural Overview & Core Components](#-architectural-overview--core-components)
 3. [Two-Tier Execution Model: In-Process Consensus & Real TCP Networking](#-two-tier-execution-model-in-process-consensus--real-tcp-networking)
 4. [Deep-Dive Design Diagrams (Mermaid.js)](#-deep-dive-design-diagrams-mermaidjs)
-   - [4.1 Multi-DC Partition Replication & Quorum ACK Lifecycle](#41-multi-dc-partition-replication--quorum-ack-lifecycle)
+   - [4.1 Simulated Multi-Zone Replication & Quorum ACK Lifecycle](#31-simulated-multi-zone-replication--quorum-ack-lifecycle)
    - [4.2 Dynamic In-Sync Replica (ISR) State Machine](#42-dynamic-in-sync-replica-isr-state-machine)
    - [4.3 Partition Failover & Zero-Loss Leader Election](#43-partition-failover--zero-loss-leader-election)
    - [4.4 Declarative Infrastructure DSL Reconciliation Loop](#44-declarative-infrastructure-dsl-reconciliation-loop)
@@ -38,14 +38,14 @@
 
 ## 🎯 Executive Summary
 
-The **Distributed Message Broker** is a Kafka-style partitioned commit log and event streaming platform architected for mission-critical payment workflows. It features **quorum-based partition replication**, **dynamic In-Sync Replica (ISR) tracking**, **zero-data-loss leader election**, **declarative YAML topology reconciliation**, **multi-zone failure domain placement**, and **end-to-end idempotent processing**.
+The **Distributed Message Broker** is an **in-memory, single-JVM Kafka-style simulator** built in Java 21 to demonstrate core reliability patterns: **quorum-based ISR replication**, **dynamic In-Sync Replica (ISR) tracking**, **highest-LEO leader election**, **declarative YAML topology reconciliation**, **simulated multi-zone placement**, **idempotent producers/consumers**, and a **real loopback TCP client↔broker protocol**.
 
-### Key Reliability Metrics
-- **Availability Target**: $99.999\%$ uptime via multi-DC replica placement.
-- **Failover Window**: $< 50\,\text{ms}$ bounded leader failover.
-- **Consistency**: Configurable durability (`LEADER_ONLY`, `QUORUM_ISR`, `ALL_ISR`).
-- **Data Loss Guarantee**: $0$ acknowledged messages lost in the simulated cluster during mid-stream leader crashes.
-- **Split-Brain Immunity**: Strict majority quorum checks prevent dual active leaders under asymmetric network partitions.
+### Verified Key Properties (Simulator)
+- **Consistency Modes**: Configurable simulated ack modes (`LEADER_ONLY`, `QUORUM_ISR`, `ALL_ISR`).
+- **Failover Timing (Test Harness)**: Synchronous election test asserts `< 50 ms` (actual ms not printed); real-clock `ScheduledExecutorService` test (`500 ms` timeout + `50 ms` sweep) asserts `450 ms <= elapsed < 1500 ms`. See [`docs/failure-tests.md`](docs/failure-tests.md) and `docs/evidence/` for recorded single-run measurements.
+- **Simulated 50-Cycle Crash Test**: `0` lost acknowledged records in the final leader's in-memory `CommitLog` across `50` deterministic crash cycles (recovery/catch-up is performed by the test code, not by broker code).
+- **Simulated Split-Brain Guard**: Majority quorum check (`floor(N/2)+1`) forces an isolated minority leader in `ChaosFailureTest` to set `leaderId = null`.
+- **Availability / SLA**: **Not measured** — there is no persistent storage, multi-process cluster, or production uptime run.
 
 ---
 
@@ -90,7 +90,7 @@ The **Distributed Message Broker** is a Kafka-style partitioned commit log and e
 2. [`IsrTracker`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/replication/IsrTracker.java): Continuously monitors follower replica lag offsets and fetch latency; dynamically expels degraded replicas from the ISR set.
 3. [`LeaderElector`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/election/LeaderElector.java): Conducts leader elections when a leader crashes; only promotes alive replicas within the current ISR that possess the highest log end offset (LEO).
 4. [`ClusterController`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/election/ClusterController.java): Heartbeat monitor and partition failover coordinator.
-5. [`TopologyReconciler`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/dsl/TopologyReconciler.java): Declarative reconciliation loop that translates YAML topology specifications into live cluster configurations without manual commands.
+5. [`TopologyReconciler`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/dsl/TopologyReconciler.java): Declarative reconciliation loop that applies YAML topology specifications to the in-memory `ClusterRegistry`.
 6. [`ZoneAwarePlacementStrategy`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/dsl/ZoneAwarePlacementStrategy.java): Distributes partition replicas across multiple availability zones/datacenters to eliminate single failure domains.
 7. [`IdempotentProducer`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/producer/IdempotentProducer.java) & [`ProducerSequenceTracker`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/producer/ProducerSequenceTracker.java): Broker-side sequence deduplication preventing duplicate records upon network retries.
 8. [`ConsumerGroupCoordinator`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/consumer/ConsumerGroupCoordinator.java): Manages consumer membership, failure detection, and fair partition rebalancing.
@@ -110,7 +110,7 @@ To ensure both **fast, hermetic CI verification** and **production-realistic wir
 |                     TIER 1: HERMETIC IN-PROCESS CONSENSUS ENGINE (Fast CI)                       |
 |  - Deterministic state machine simulating ISR expansion/shrinkage, Max-LEO leader election,      |
 |    and split-brain prevention without depending on non-deterministic external network jitter.     |
-|  - Executes 32 tests across 12 classes in ~6 seconds with reproducible mathematical guarantees.   |
+|  - Executes 30 in-memory unit/stress tests (0 Mockito mocks) inside one JVM heap.                  |
 |  - Note: Consensus, replication, and ISR management run in-process within a single JVM.           |
 |    Separate BrokerNodeMain OS processes do not form a multi-node cluster over TCP.               |
 +---------------------------------------------------------------------------------------------------+
@@ -118,28 +118,27 @@ To ensure both **fast, hermetic CI verification** and **production-realistic wir
                                                   v
 +---------------------------------------------------------------------------------------------------+
 |                        TIER 2: REAL TCP SOCKET & BACKGROUND TIMER NETWORK                         |
-|  - [BrokerServer]: Binds real OS TCP ServerSockets (java.net.ServerSocket) on physical ports.    |
-|  - [BrokerClient]: Connects real TCP Sockets (java.net.Socket) with socket read timeouts.        |
+|  - [BrokerServer]: Binds real OS TCP ServerSockets (java.net.ServerSocket) on 127.0.0.1.          |
+|  - [BrokerClient]: Connects real TCP Sockets (java.net.Socket) with socket read timeouts.         |
 |  - Length-Prefixed Wire Framing: [4-byte length header][UTF-8 JSON Payload].                      |
-|  - Real Background Scheduled Heartbeats: ClusterController runs ScheduledExecutorService         |
-|    at fixed clock intervals, measuring true wall-clock heartbeat failure timeouts.               |
-|  - Stress Tested: Validated over real sockets in RealSocketNetworkingTest.java and               |
-|    50+ broker-failure cycles in TimedRealFailoverStressTest.java.                                |
+|  - Real Background Scheduled Heartbeats: ClusterController runs ScheduledExecutorService          |
+|    at fixed clock intervals, measuring real wall-clock heartbeat failure timeouts.                |
+|  - Tested: 2 real loopback socket tests in RealSocketNetworkingTest.java and                      |
+|    50 deterministic crash cycles (in-memory) in TimedRealFailoverStressTest.java.                 |
 +---------------------------------------------------------------------------------------------------+
 ```
 
 ### Where Does The Clock Run?
-When discussing failover latency in technical interviews (such as Juspay), we draw a clear distinction:
-1. **Algorithmic Election Latency ($< 10\,\text{ms}$)**: The in-process compute time required for `LeaderElector` to scan replica logs, identify the highest LEO, increment the epoch, and update metadata pointers once a failure is declared.
-2. **True Wall-Clock Detection & Failover ($500\,\text{ms} - 750\,\text{ms}$)**: The elapsed wall-clock duration driven by the background `ScheduledExecutorService`. True failover latency equals:
-   $$\text{Failover Latency} = \text{Heartbeat Timeout} + \text{Sweep Resolution} + \text{Election Latency}$$
-   In [`TimedRealFailoverStressTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/election/TimedRealFailoverStressTest.java), this is tested with a $500\,\text{ms}$ heartbeat timeout and $50\,\text{ms}$ background sweep resolution, measuring a true wall-clock failover window of $\approx 500-600\,\text{ms}$.
+1. **Synchronous Election Test (`< 50 ms` assertion)**: `ChaosFailureTest.testKillLeaderBoundedDowntimeAndZeroLoss` invokes `simulateNodeFailure` synchronously and asserts `elapsedMs < 50` (actual ms value is not printed).
+2. **Real Wall-Clock Detection & Failover (`450 ms <= elapsed < 1500 ms` assertion)**: Driven by the background `ScheduledExecutorService` in `ClusterController`:
+   $$\text{Failover Latency} = \text{Heartbeat Timeout} + \text{Sweep Resolution} + \text{Election + Polling Overhead}$$
+   In [`TimedRealFailoverStressTest.java`](src/test/java/com/broker/election/TimedRealFailoverStressTest.java), this runs with a `500 ms` heartbeat timeout and `50 ms` sweep interval; recorded single-run values are captured in `docs/evidence/03-wall-clock-failover.txt` and [`docs/failure-tests.md`](docs/failure-tests.md).
 
 ---
 
 ## 📊 Deep-Dive Design Diagrams (Mermaid.js)
 
-### 3.1 Multi-DC Partition Replication & Quorum ACK Lifecycle
+### 3.1 Simulated Multi-Zone Replication & Quorum ACK Lifecycle
 
 ```mermaid
 sequenceDiagram
@@ -176,18 +175,18 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> IN_SYNC: Replicas Initialized
     IN_SYNC --> EXPELLED_FROM_ISR: Offset Lag > maxLagOffsets (5) OR Silence > maxLagMs (2000ms)
-    EXPELLED_FROM_ISR --> IN_SYNC: Follower catches up to within acceptable threshold
+    EXPELLED_FROM_ISR --> IN_SYNC: Caller updates offset via recordReplicaFetch and evaluateIsr
     EXPELLED_FROM_ISR --> PARTITION_UNDER_REPLICATED: ISR count < configured replication factor
-    PARTITION_UNDER_REPLICATED --> PROMETHEUS_ALERT: broker_under_replicated_partitions = 1
+    PARTITION_UNDER_REPLICATED --> UNDER_REPLICATED_GAUGE: broker_under_replicated_partitions = 1 (unit-tested only)
     PARTITION_UNDER_REPLICATED --> ALL_ISR_WRITE_FAIL: ack=ALL_ISR fails to prevent silent un-replicated write
-    PARTITION_UNDER_REPLICATED --> IN_SYNC: Node recovers, rejoins ISR, alert cleared
+    PARTITION_UNDER_REPLICATED --> IN_SYNC: Test/caller drives catch-up and re-evaluates ISR
 ```
 
 ### 3.3 Partition Failover & Zero-Loss Leader Election
 
 ```mermaid
 flowchart TD
-    A[Leader Broker b-1 Crashes] --> B[Heartbeat Monitor Detects Silence > 1500ms]
+    A[Leader Node b-1 Marked DEAD] --> B[Heartbeat Monitor Detects Silence > timeout (default 1500ms; 500ms in test)]
     B --> C[ClusterController triggers LeaderElector]
     C --> D{Query IsrTracker: Filter alive ISR members}
     D -- Empty ISR --> E[Halt Partition / Go Offline to prevent data loss]
@@ -196,7 +195,7 @@ flowchart TD
     G --> H[Increment Leader Epoch: Epoch = Epoch + 1]
     H --> I[Update Partition.leaderId = b-2]
     I --> J[MetadataService notifies Producers & Consumers]
-    J --> K[Traffic Resumes in < 50ms with ZERO acknowledged loss]
+    J --> K[New Leader Ready After Detection + Election (see docs/evidence/)]
 ```
 
 ### 3.4 Declarative Infrastructure DSL Reconciliation Loop
@@ -225,7 +224,7 @@ Across our three production systems, idempotency represents our **unified consis
 | **Idempotency Key** | `idempotency_key` header + HMAC webhook SHA | Monotonic distributed counter + IP hash | `producerId` + per-partition `sequenceNumber` |
 | **Storage State** | Redis TTL Lock + DB Unique Constraint | Atomic Redis BitSet / HyperLogLog | Concurrent broker deduplication memory index |
 | **Failure Defense** | Dual webhook replay suppression | Double-count click clickstream filter | Ack timeout producer retry suppression |
-| **Guarantees** | Exactly-once ledger credit | Exactly-once counted analytic hit | Exactly-once partition log commit |
+| **Guarantees** | Exactly-once ledger credit | Exactly-once counted analytic hit | Deduplicated in-memory partition append (single JVM) |
 
 ### Downstream Consumer Effectively-Exactly-Once Processing
 Just as payment webhooks achieve exactly-once ledger mutation via HMAC signature verification and deduplication tables, consumer applications using [`IdempotentConsumer`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/consumer/IdempotentConsumer.java) pair broker at-least-once message delivery with a downstream idempotent business key:
@@ -302,33 +301,34 @@ Observability instrumentation is built on Micrometer and Prometheus:
 - `broker_backpressure_events_total` (Counter): Rate throttling events.
 - `broker_replication_latency_ms` (Timer): Histogram of replication quorum roundtrip latency.
 
-### Grafana Dashboard Artifact
-A production-ready dashboard is provided at [`dashboards/grafana-broker-overview.json`](file:///d:/Distributed%20Message%20Broker/dashboards/grafana-broker-overview.json), tracking:
-- Cluster Availability Gauge ($99.999\%$ SLA target)
-- Real-Time Throughput (msg/sec)
-- Under-Replicated Partitions Alert Panel
-- Quorum Replication Latency Heatmap ($p95 / p99$)
+### Grafana Dashboard Template
+An unattached template JSON is provided at [`dashboards/grafana-broker-overview.json`](dashboards/grafana-broker-overview.json) (no running Prometheus server, `prometheus.yml`, or alert rules file exists in this repository). It defines 8 panels covering:
+- Illustrative availability formula panel (template only — not a live SLA)
+- Message ingress rate (`rate(broker_messages_in_total[1m])`)
+- Under-replicated partitions gauge
+- Replication latency percentiles (`p95 / p99`)
+- Active nodes, leader elections, duplicates suppressed, and backpressure events
 
 ---
 
 ## 💥 Chaos Testing, Real Wall-Clock Timers & Split-Brain Invariant Proofs
 
-Logged in detail in [`INCIDENTS.md`](file:///d:/Distributed%20Message%20Broker/INCIDENTS.md):
+Logged in detail in [`INCIDENTS.md`](INCIDENTS.md) (all scenarios are **in-process simulations**):
 
 1. **Follower Crash Test**:
-   - Follower broker killed mid-stream.
-   - ISR shrinks; `broker_under_replicated_partitions` metric trips to 1.
-   - Traffic continues uninterrupted via remaining ISR quorum.
-2. **True Wall-Clock Background Failover**:
-   - Leader heartbeat stopped with background `ScheduledExecutorService` active.
-   - Failover time measured across genuine $500\,\text{ms}$ heartbeat timeout + $50\,\text{ms}$ sweep resolution ($\text{Total Wall-Clock Time} = 500-600\,\text{ms}$).
+   - Simulated follower marked `DEAD` mid-stream (`ChaosFailureTest`).
+   - ISR shrinks; `isUnderReplicated` returns `true` (`broker_under_replicated_partitions` gauge is verified separately in `ObservabilityMetricsTest`).
+   - Subsequent writes continue via remaining ISR quorum.
+2. **Real Wall-Clock Background Failover**:
+   - Simulated leader stops heartbeating with background `ScheduledExecutorService` active (`500 ms` timeout, `50 ms` sweep interval).
+   - Asserts `450 ms <= elapsedMs < 1500 ms`. Recorded single-run measurements are saved in `docs/evidence/03-wall-clock-failover.txt` and [`docs/failure-tests.md`](docs/failure-tests.md).
 3. **Split-Brain Network Partition Test**:
-   - 5-node cluster severed into `{b-1, b-2, b-3}` (majority 3) and `{b-4, b-5}` (minority 2).
-   - Old leader on minority side detected loss of quorum ($2 < 3$) and stepped down immediately via [`NetworkPartitionGuard`](file:///d:/Distributed%20Message%20Broker/src/main/java/com/broker/chaos/NetworkPartitionGuard.java).
-   - Dual active leaders are mathematically prevented.
-4. **50+ Consecutive Failure Cycles Stress Test**:
-   - Validated across 50 continuous leader/follower failure and recovery cycles in [`TimedRealFailoverStressTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/election/TimedRealFailoverStressTest.java).
-   - Confirmed **0 acknowledged messages lost** and **0 duplicate messages committed**.
+   - 5 in-memory nodes partitioned via string ID sets (`ChaosInjector`) into `{b-1, b-2, b-3}` (majority 3) and `{b-4, b-5}` (minority 2).
+   - Minority leader detects loss of quorum (`2 < 3`) and sets `leaderId = null` via [`NetworkPartitionGuard`](src/main/java/com/broker/chaos/NetworkPartitionGuard.java).
+4. **50 Consecutive Simulated Failure Cycles**:
+   - Deterministic 50-iteration loop in [`TimedRealFailoverStressTest.java`](src/test/java/com/broker/election/TimedRealFailoverStressTest.java) alternating leader/follower crashes in memory.
+   - Final assertion reads the current leader's in-memory `CommitLog` and confirms **50/50** acknowledged messages match expected payloads and offsets `0..49`.
+   - **Important**: Node recovery and replica log catch-up are performed manually by the **test code**, not by broker code.
 
 ---
 
@@ -372,8 +372,8 @@ AVAILABILITY (A)             PARTITION TOLERANCE (P)
 These bullets reflect the exact, verified reality of this repository and can be defended with total confidence in any deep technical interview:
 
 - **Simulated Multi-Zone Replica Placement**: Designed and implemented a Kafka-style partitioned message broker in Java 21 featuring in-memory commit logs, dynamic In-Sync Replica (ISR) tracking, and simulated multi-zone fault domain placement to model availability zone diversity without cross-datacenter infrastructure.
-- **Simulated Failover & Zero Acknowledged Data Loss**: Built an automated leader election engine promoting highest-replicated-offset (Max-LEO) ISR candidates; sustained **zero acknowledged message loss in the simulated cluster** and zero sequence gaps across **50+ simulated broker-failure cycles**.
-- **Real Background Clock Failure Detection**: Engineered failure detection with `ScheduledExecutorService` driving background heartbeat sweeps; demonstrated deterministic failover in the simulated cluster bounded within the configured heartbeat timeout ($\approx 500-600\,\text{ms}$ wall-clock window) upon leader silence.
+- **Simulated Failover & Zero Acknowledged Data Loss**: Built an automated leader election engine promoting highest-replicated-offset (Max-LEO) ISR candidates; sustained **zero acknowledged message loss in the final leader's in-memory log** across **50 deterministic simulated crash-recovery cycles** (replica recovery/catch-up driven by test code, not broker code).
+- **Real Background Clock Failure Detection**: Engineered failure detection with `ScheduledExecutorService` driving background heartbeat sweeps; verified wall-clock failover within `450–1500 ms` assertion bounds using a `500 ms` heartbeat timeout and `50 ms` sweep interval (see `docs/evidence/` for recorded single-run output).
 - **TCP Socket Wire Protocol**: Implemented client-server networking using `java.net.ServerSocket` and `java.net.Socket` with length-prefixed framing for remote `PRODUCE`, `FETCH`, duplicate suppression, and cluster metadata discovery against a local broker instance.
 - **Declarative Infrastructure DSL**: Created a YAML-based topology specification and reconciler (Terraform/Kubernetes pattern) that automatically provisions topics, enforces simulated multi-zone replica spread, and flags under-replicated partitions in memory.
 - **Split-Brain Elimination Under Simulated Partitions**: Implemented majority-quorum fencing in an asymmetric network partition simulator, proving that isolated minority leaders step down immediately to prevent dual active leaders in the simulated cluster.
@@ -413,11 +413,11 @@ To maintain academic and professional integrity, we explicitly document where th
 mvn clean test
 ```
 
-### Complete Test Coverage Overview (32 Tests across 12 Suites)
+### Complete Test Coverage Overview (32 Zero-Mock Tests: 2 Real Loopback TCP Socket, 30 In-Memory)
 - [`CoreBrokerTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/core/CoreBrokerTest.java): CommitLog monotonic offsets, key hash partitioning, consumer offset commits.
 - [`ReplicationTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/replication/ReplicationTest.java): Quorum replication, `AckMode` validation, ISR lag expulsion and re-entry.
 - [`LeaderElectionTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/election/LeaderElectionTest.java): Highest-LEO leader election, bounded failover window, zero acknowledged data loss in the simulated cluster.
-- [`TimedRealFailoverStressTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/election/TimedRealFailoverStressTest.java): True background wall-clock heartbeat failure timing ($500\,\text{ms}$) via `ScheduledExecutorService`, plus 50+ continuous broker failure cycles.
+- [`TimedRealFailoverStressTest.java`](src/test/java/com/broker/election/TimedRealFailoverStressTest.java): Background wall-clock heartbeat failure timing (`500 ms` timeout, `50 ms` sweep) via `ScheduledExecutorService`, plus 50 deterministic in-memory crash-recovery cycles (catch-up driven by test code).
 - [`IdempotentProducerConsumerTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/producer/IdempotentProducerConsumerTest.java): Sequence deduplication, gap detection, consumer replay idempotency.
 - [`ConsumerGroupRebalanceTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/consumer/ConsumerGroupRebalanceTest.java): Disjoint partition assignment, mid-stream consumer death rebalancing.
 - [`BackpressureTest.java`](file:///d:/Distributed%20Message%20Broker/src/test/java/com/broker/backpressure/BackpressureTest.java): Consumer lag calculation, `BrokerBusyException` rejection, producer throttling.
